@@ -1,0 +1,4 @@
+.lake/
+# verifier stages Frontier from the pinned fork; not part of the submission
+Frontier/
+Frontier.lean
