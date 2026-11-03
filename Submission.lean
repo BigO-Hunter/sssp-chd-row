@@ -82,8 +82,10 @@ private lemma F_ge_one {n : ℕ} (hn : 2 ≤ n) : 1 ≤ GateCCalc.F n := by
   have hL : 1 ≤ Nat.log 2 n :=
     Nat.le_log_of_pow_le (by norm_num : (1:ℕ) < 2) (show (2:ℕ)^1 ≤ n by simpa using hn)
   have h3 : 1 ≤ (Nat.log 2 n)^3 := Nat.one_le_pow _ _ hL
-  have h2 : (0:ℕ) < Nat.sqrt ((Nat.log 2 n)^3) := Nat.sqrt_pos.mp (by omega)
-  unfold GateCCalc.F
+  have h2 : (0:ℕ) < Nat.sqrt ((Nat.log 2 n)^3) := Nat.sqrt_pos.mpr (by omega)
+  have hF : (0:ℕ) < GateCCalc.F n := by
+    unfold GateCCalc.F
+    exact Nat.sqrt_pos.mpr h2
   omega
 
 /-- The board cap at `b = 0` is exactly `n`, and it implies the dispatch branch. -/
@@ -133,6 +135,7 @@ private lemma tchd_dense_le {n m : ℕ} (hn : 65536 ≤ n) (hm : m ≤ n) :
     have hdiv : (m:ℝ)/((n:ℝ)+1) ≤ 1 := by
       rw [div_le_iff₀ hden]
       nlinarith
+    have hdiv0 : (0:ℝ) ≤ (m:ℝ)/((n:ℝ)+1) := div_nonneg hm0 hden.le
     have harg : ((m:ℝ)/((n:ℝ)+1) + 2) ≤ 3 := by linarith
     have hlog : Real.log ((m:ℝ)/((n:ℝ)+1) + 2) ≤ 3 :=
       (Real.log_le_self (by linarith : (0:ℝ) ≤ (m:ℝ)/((n:ℝ)+1) + 2)).trans harg
@@ -167,7 +170,7 @@ private lemma tchd_dense_le {n m : ℕ} (hn : 65536 ≤ n) (hm : m ≤ n) :
       exact mul_le_mul_of_nonneg_left (hlogb.trans_eq hsplit2) hb23
     calc (m:ℝ) ^ ((1:ℝ)/3) * ((n:ℝ) * Real.log ((n:ℝ)+2)) ^ ((2:ℝ)/3)
         ≤ (n:ℝ) ^ ((1:ℝ)/3) * ((n:ℝ) * Real.log ((n:ℝ)+2)) ^ ((2:ℝ)/3) :=
-          mul_le_mul_of_nonneg_left hm13 (Real.rpow_nonneg hm0 _)
+          mul_le_mul_of_nonneg_right hm13 (Real.rpow_nonneg (mul_nonneg hx0 hlognn2) _)
       _ ≤ (n:ℝ) ^ ((1:ℝ)/3)
           * ((n:ℝ) ^ ((2:ℝ)/3) * ((2:ℝ) ^ ((2:ℝ)/3) * (Real.log n) ^ ((2:ℝ)/3))) :=
           mul_le_mul_of_nonneg_left hsecond (Real.rpow_nonneg hx0 _)
@@ -175,7 +178,7 @@ private lemma tchd_dense_le {n m : ℕ} (hn : 65536 ≤ n) (hm : m ≤ n) :
           * ((2:ℝ) ^ ((2:ℝ)/3) * (Real.log n) ^ ((2:ℝ)/3)) := by ring
       _ = (n:ℝ) * ((2:ℝ) ^ ((2:ℝ)/3) * (Real.log n) ^ ((2:ℝ)/3)) := by rw [hp]
       _ ≤ (n:ℝ) * (2 * Real.log n ^ ((2:ℝ)/3)) :=
-          mul_le_mul_of_nonneg_right h223 hLn23
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right h223 hLn23) hnR.le
       _ = 2 * ((n:ℝ) * Real.log n ^ ((2:ℝ)/3)) := by ring
   have hLnL : (0:ℝ) ≤ (n:ℝ) * Real.log n ^ ((2:ℝ)/3) := mul_nonneg hx0 hLn23
   unfold GateCCalc.Tchd
@@ -193,8 +196,7 @@ private lemma tdisp_fallback_le (n m : ℕ) :
       subst hm0
       unfold GateCCalc.Tchd
       have e1 : ((0:ℕ):ℝ) ^ ((1:ℝ)/3) = 0 := by
-        show (0:ℝ) ^ ((1:ℝ)/3) = 0
-        exact Real.zero_rpow (x := (1:ℝ)/3) (by norm_num)
+        rw [Nat.cast_zero, Real.zero_rpow (by norm_num : ((1:ℝ)/3) ≠ 0)]
       rw [e1]
       norm_num
     · -- F n ≤ n
@@ -279,10 +281,10 @@ private lemma tdisp_fallback_le (n m : ℕ) :
             _ = 4 * ((n:ℝ) * Real.sqrt ((n:ℝ))) := by ring
         have hC : ((4:ℝ) * ((n:ℝ) ^ ((3:ℝ)/2))) ^ ((2:ℝ)/3)
             ≤ 4 * ((n:ℝ) ^ ((3:ℝ)/2)) ^ ((2:ℝ)/3) := by
-          have hsplit := Real.mul_rpow (by norm_num : (0:ℝ) ≤ 4)
-            (Real.rpow_nonneg hnpos.le _)
+          have hsplit := Real.mul_rpow (z := (2:ℝ)/3) (by norm_num : (0:ℝ) ≤ 4)
+            (Real.rpow_nonneg hnpos.le ((3:ℝ)/2))
           rw [hsplit]
-          refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg hnpos.le _)
+          refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg (Real.rpow_nonneg hnpos.le ((3:ℝ)/2)) ((2:ℝ)/3))
           exact Real.rpow_le_self_of_one_le (by norm_num) (by norm_num)
         have hsecond : ((n:ℝ) * Real.log ((n:ℝ)+2)) ^ ((2:ℝ)/3) ≤ 4 * (n:ℝ) := by
           calc ((n:ℝ) * Real.log ((n:ℝ)+2)) ^ ((2:ℝ)/3)
@@ -294,8 +296,7 @@ private lemma tdisp_fallback_le (n m : ℕ) :
         rcases Nat.eq_zero_or_pos m with hm0 | hmpos
         · subst hm0
           have e0 : ((0:ℕ):ℝ) ^ ((1:ℝ)/3) = 0 := by
-            show (0:ℝ) ^ ((1:ℝ)/3) = 0
-            exact Real.zero_rpow (x := (1:ℝ)/3) (by norm_num)
+            rw [Nat.cast_zero, Real.zero_rpow (by norm_num : ((1:ℝ)/3) ≠ 0)]
           rw [e0]
           linarith
         · have hm13m : ((m:ℕ):ℝ) ^ ((1:ℝ)/3) ≤ (m:ℝ) :=
